@@ -1,0 +1,33 @@
+下行风险指标接口草图
+
+模块位置建议
+- 路径：quant_strategy/evaluation/performance.py（在现有指标基础上扩展）
+- 作用：提供下行风险相关的指标计算函数，并在汇总接口中输出。
+
+配置新增（DefaultConfig）
+- RISK_CONFIDENCE_LEVEL: float = 0.95 # 用于 VaR/ES
+
+主要接口（函数级）
+1) calc_downside_vol(returns: pd.Series, rf: float = 0.0, annualize: bool = True) -> float
+- 描述：只对小于 rf（默认 0）部分的收益计算标准差，可年化。
+- 返回：下行波动率（float）
+
+2) calc_var(returns: pd.Series, alpha: float = 0.95) -> float
+- 描述：基于历史分布的 VaR（分位点损失）。
+- 返回：VaR（float）
+
+3) calc_cvar(returns: pd.Series, alpha: float = 0.95) -> float
+- 描述：超过 VaR 部分的平均损失，即 CVaR/ES。
+- 返回：CVaR（float）
+
+汇总输出对接
+- 在现有汇总函数（如 calculate_performance_metrics）中，新增字段：
+  - "downside_vol"
+  - "var_{int(alpha*100)}"
+  - "cvar_{int(alpha*100)}"
+- 报告模块读取并展示：在表格增加行显示下行风险指标，不改现有图表结构。
+
+实现注意事项
+- returns 需为组合日度收益（或资产收益逐列计算并汇总）
+- 年化处理需明确频率（如 252），保持与现有波动率年化一致。
+- VaR/ES 的 alpha 来自 DefaultConfig.RISK_CONFIDENCE_LEVEL。

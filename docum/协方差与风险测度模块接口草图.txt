@@ -1,0 +1,50 @@
+协方差与风险测度模块接口草图
+
+模块位置建议
+- 路径：quant_strategy/strategy/risk_utils.py
+- 作用：统一提供协方差估计与风险测度的函数入口，供 RiskParityStrategy、RiskBudgetingStrategy、HRPStrategy 等调用。
+
+配置新增（DefaultConfig）
+- COV_ESTIMATOR: str = "shrinkage"  # 可选："sample" | "ewma" | "shrinkage"
+- RISK_MEASURE: str = "std"          # 可选："std" | "downside_std" | "cvar"
+- COV_EWMA_HALFLIFE: int = 60        # EWMA 半衰期（示例）
+- RISK_CONFIDENCE_LEVEL: float = 0.95# VaR/ES 置信水平
+
+主要接口（函数级）
+1) get_covariance(returns: pd.DataFrame, method: str, **kwargs) -> pd.DataFrame
+- 描述：统一协方差估计入口。
+- 参数：
+  - returns：资产日收益矩阵（index=日期，columns=资产）
+  - method："sample" | "ewma" | "shrinkage"
+  - kwargs：如 halflife、shrinkage_type 等
+- 返回：协方差矩阵（index/columns=资产）
+- 内部分发：
+  - _cov_sample(returns)
+  - _cov_ewma(returns, halflife)
+  - _cov_shrinkage(returns, shrinkage_type="lw")
+
+2) get_risk_measure(x: Union[pd.Series, pd.DataFrame], method: str, **kwargs) -> Union[float, pd.Series]
+- 描述：统一风险测度入口，用于资产或组合的风险评估。
+- 参数：
+  - x：单一收益序列或收益矩阵
+  - method："std" | "downside_std" | "cvar"
+  - kwargs：如 alpha、annualize 等
+- 返回：风险值（float 或按列返回 pd.Series）
+- 内部实现示意：
+  - _std(x)
+  - _downside_std(x, threshold=0)
+  - _cvar(x, alpha=0.95)
+
+辅助函数（可选）
+- _compute_ewma_cov(returns, halflife)
+- _compute_sample_cov(returns)
+- _compute_shrinkage_cov(returns, shrinkage_type="lw")
+
+与现有策略的对接
+- 在 RiskParityStrategy / RiskBudgetingStrategy 内部，调用：
+  - cov = get_covariance(returns, DefaultConfig.COV_ESTIMATOR, halflife=DefaultConfig.COV_EWMA_HALFLIFE)
+- 风险度量参数 RISK_MEASURE 先用于评价模块，后续可作为优化目标的切换选项。
+
+默认行为与稳健性
+- 依据项目偏好，协方差估计默认启用（COV_ESTIMATOR 默认 "shrinkage"），提升稳健性。
+- 不改变现有稳定逻辑，新增模块仅作为可配置入口。

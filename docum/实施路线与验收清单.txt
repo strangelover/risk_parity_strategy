@@ -1,0 +1,64 @@
+协方差模块 + 下行风险指标 + HRP 接口 落地实施路线与验收清单
+
+目标：在不破坏现有稳定版本的前提下，分阶段引入稳健协方差、下行风险评估、HRP 策略接口，并接入对比报告。
+
+一、实施阶段与交付物
+
+阶段 1：稳健性升级（不改变现有结果，仅引入可配置入口）
+- 交付物：
+  1) 新模块：quant_strategy/strategy/risk_utils.py（协方差与风险测度统一入口）
+  2) 配置更新：DefaultConfig 增加 COV_ESTIMATOR、RISK_MEASURE、COV_EWMA_HALFLIFE、RISK_CONFIDENCE_LEVEL
+  3) 策略接入：RiskParityStrategy 内部调用 get_covariance（默认行为保持不变）
+  4) 评价扩展：performance.calculate_performance_metrics 输出 downside_vol / cvar 指标
+- 验收标准：
+  - 现有策略运行与指标无回归（仅多出下行风险指标）
+  - 切换 COV_ESTIMATOR=sample/ewma/shrinkage 能正常运行
+
+阶段 2：HRP 策略接口（新增策略，不影响原策略）
+- 交付物：
+  1) 新类：quant_strategy/strategy/hrp.py（HRPStrategy）
+  2) 对比集成：StrategyComparator 注册 HRP；ComparisonReport 展示 HRP 曲线与指标
+- 验收标准：
+  - HRP 策略能完成权重计算与回测
+  - 与风险平价/风险配置并列展示，指标完整
+
+阶段 3：命令行与配置对接（可选推进）
+- 交付物：
+  1) main.py 增加 --strategy 或在 --compare 中加入 HRP 选项
+  2) README 与 QUICK_START 增加使用说明
+- 验收标准：
+  - 通过简短指令触发 HRP 或对比流程（满足“运行新策略”交互偏好）
+
+二、模块级影响面（接口与职责）
+- 配置模块：quant_strategy/config/params.py 的 DefaultConfig
+  - 新增：COV_ESTIMATOR、RISK_MEASURE、COV_EWMA_HALFLIFE、RISK_CONFIDENCE_LEVEL、HRP_LINKAGE_METHOD
+- 策略模块：
+  - RiskParityStrategy：改为调用 risk_utils.get_covariance（默认 shrinkage）
+  - HRPStrategy：新建，接口与现有策略一致：calculate_weights / calculate_returns
+- 评价模块：quant_strategy/evaluation/performance.py
+  - 新增指标函数：calc_downside_vol / calc_var / calc_cvar
+  - 汇总接口增加对应字段（downside_vol / cvar_95 等）
+- 对比模块：quant_strategy/backtest/comparator.py
+  - add_strategy 支持传入 HRPStrategy；run_all 输出 HRP 结果
+- 报告模块：quant_strategy/report/comparison_report.py
+  - 指标表展示下行风险与 HRP 的对比；曲线不变
+
+三、数据与运行约束
+- 数据：复用现有价格数据与增量更新逻辑，无新增数据源依赖
+- 运行：保持 iFinD 登录与现有参数接口；默认协方差“启用”符合项目偏好
+
+四、测试与验收流程
+- 单元级：
+  - risk_utils.get_covariance：输入合成收益，输出矩阵维度匹配与非奇异性检查
+  - performance 下行指标：对已知分布数据验证 VaR/CVaR 计算合理性
+- 集成级：
+  - 运行风险平价（默认配置），确认指标一致、报告新增行正常
+  - 运行对比（风险平价 + 风险配置 + HRP），确认 3 条净值曲线与指标均生成
+
+五、后续迭代预告（非本次交付）
+- 动量叠加与“宽松型风险平价”（目标函数：风险 + λ*收益）
+- 资产组约束与再抽样稳健权重
+- 因子风险平价与暴露诊断
+- 限量多空与目标波动率控制
+
+说明：本清单仅用于开发落地的任务拆解与验收指引，不包含代码细节。实施时将严格遵守模块化与向后兼容规范，避免影响现有稳定版本。

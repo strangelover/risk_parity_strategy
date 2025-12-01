@@ -1,0 +1,167 @@
+================================================================
+    风险平价 & 风险配置策略回测系统 - 快速入门指南
+================================================================
+
+📋 系统要求
+-----------
+- Python 3.8+
+- Windows/Linux/macOS
+- iFinD同花顺账号（用于数据获取）
+
+================================================================
+⚡ 快速开始（3步上手）
+================================================================
+
+步骤1: 安装依赖
+--------------
+pip install -r requirements.txt
+
+步骤2: 设置账号密码（三选一）
+---------------------------
+方式A - 环境变量（推荐，最安全）：
+  Windows:
+    set IFIND_USER=your_account
+    set IFIND_PASS=your_password
+  
+  Linux/macOS:
+    export IFIND_USER=your_account
+    export IFIND_PASS=your_password
+
+方式B - 命令行参数：
+  python main.py --user your_account --password your_password
+
+方式C - 配置文件：
+  编辑 quant_strategy/config/params.py
+  修改 IFIND_USER 和 IFIND_PASSWORD
+
+步骤3: 运行回测
+--------------
+# 单策略回测（默认：风险平价）
+python main.py
+
+# 自定义回测区间
+python main.py --start 2020-01-01 --end 2024-11-10
+
+# 生成完整HTML报告
+python main.py --start 2023-01-01 --end 2024-11-10 --report
+
+# 策略对比模式（风险平价 vs 风险配置）
+python main.py --compare --start 2023-01-01 --end 2024-11-10
+
+================================================================
+📊 输出说明
+================================================================
+
+每次回测会生成以下数据：
+
+1. 控制台输出
+   - 基本信息（回测区间、资产列表）
+   - 绩效指标（收益、波动、夏普、回撤）
+   - 最近5日权重配置
+
+2. PKL文件（data_cache/results/）
+   - 完整回测数据（price, weights, returns, equity）
+   - 可用Python读取分析
+
+3. CSV文件（data_cache/csv_exports/）
+   - 单策略：4个CSV文件（price, weights, returns, equity）
+   - 策略对比：comparison/目录下的对比数据
+   - 可用Excel直接打开
+
+4. HTML报告（reports/，使用--report时）
+   - 单策略：交互式图表（净值、回撤、收益分布、权重变化）
+   - 策略对比：comparison/目录下的HTML对比报告
+   - 完整绩效指标（16+项）
+
+================================================================
+🔧 常用命令
+================================================================
+
+# 查看帮助
+python main.py --help
+
+# 自定义资产组合
+python main.py --assets "000300.SH,000905.SH,000016.SH"
+
+# 调整策略参数
+python main.py --window 90 --rebalance W
+
+# 策略对比
+python main.py --compare
+
+# 禁用CSV导出（加快速度）
+python main.py --no-csv
+
+# 完整示例
+python main.py \
+  --start 2020-01-01 \
+  --end 2024-11-10 \
+  --window 60 \
+  --rebalance M \
+  --report
+
+================================================================
+📁 目录结构
+================================================================
+
+qodercodes/
+├── main.py                     # 主程序入口
+├── requirements.txt            # 依赖包列表
+├── quant_strategy/             # 核心代码包
+│   ├── config/                 # 参数配置
+│   ├── data/                   # 数据获取
+│   ├── strategy/               # 策略逻辑（risk_parity, risk_budgeting）
+│   ├── backtest/               # 回测引擎（engine, comparator）
+│   ├── evaluation/             # 绩效评估
+│   ├── report/                 # 报告生成（generator, comparison_report）
+│   └── storage/                # 数据存储
+├── data_cache/                 # 数据缓存
+│   ├── price/                  # 价格数据（自动生成）
+│   ├── results/                # 回测结果PKL（自动生成）
+│   └── csv_exports/            # CSV导出（自动生成）
+│       └── comparison/         # 策略对比CSV
+└── reports/                    # HTML报告（--report时生成）
+    └── comparison/             # 策略对比HTML
+
+================================================================
+🎯 核心参数说明
+================================================================
+
+--start DATE        回测开始日期（格式：YYYY-MM-DD）
+--end DATE          回测结束日期（格式：YYYY-MM-DD）
+--window N          波动率计算窗口（交易日数，默认60）
+--rebalance FREQ    调仓频率（W=周频，M=月频，默认M）
+--use-ewma          使用EWMA动态波动率（默认开启）
+--compare           策略对比模式（风险平价 vs 风险配置）
+--report            生成HTML可视化报告（3MB+大文件）
+--no-csv            禁用CSV自动导出
+
+================================================================
+💡 常见问题
+================================================================
+
+Q: 提示"未设置iFinD账号密码"？
+A: 参考"步骤2"设置账号密码
+
+Q: CSV文件在哪里？
+A: 单策略：data_cache/csv_exports/策略名_时间戳/
+   策略对比：data_cache/csv_exports/comparison/对比时间戳/
+
+Q: 如何查看历史回测结果？
+A: python view_backtest_data.py
+
+Q: 如何修改默认资产组合？
+A: 编辑 quant_strategy/config/params.py 中的 DEFAULT_ASSETS
+
+Q: 回测速度慢？
+A: 首次下载数据较慢，后续会使用缓存，速度大幅提升
+
+================================================================
+📞 更多信息
+================================================================
+
+详细文档：README.md
+配置指南：CONFIG_GUIDE.txt
+数据查看工具：python view_backtest_data.py
+
+================================================================
